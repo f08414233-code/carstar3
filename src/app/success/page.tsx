@@ -10,6 +10,9 @@ import Link from 'next/link';
 import { CheckCircle, Package, ArrowRight } from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
 
+// Prevent static generation - this page needs search params at runtime
+export const dynamic = 'force-dynamic';
+
 function SuccessContent() {
   const searchParams = useSearchParams();
   const { clearCart } = useCart();
