@@ -11,6 +11,7 @@ import Footer from '@/components/Footer';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft, CreditCard } from 'lucide-react';
+import { toast } from 'sonner';
 
 export default function CheckoutPage() {
   const { items, totalPrice } = useCart();
@@ -52,15 +53,29 @@ export default function CheckoutPage() {
 
       const data = await response.json();
 
-      if (data.url) {
-        // Redirect to Stripe checkout
-        window.location.href = data.url;
-      } else {
-        throw new Error('Failed to create checkout session');
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to create checkout session');
       }
-    } catch (error) {
+
+      if (data.url) {
+        // Handle iframe compatibility
+        const isInIframe = window.self !== window.top;
+        if (isInIframe) {
+          window.parent.postMessage(
+            { type: 'OPEN_EXTERNAL_URL', data: { url: data.url } },
+            '*'
+          );
+          toast.success('Redirecting to payment...');
+        } else {
+          // Redirect to Stripe checkout
+          window.location.href = data.url;
+        }
+      } else {
+        throw new Error('No checkout URL returned');
+      }
+    } catch (error: any) {
       console.error('Checkout error:', error);
-      alert('There was an error processing your checkout. Please try again.');
+      toast.error(error.message || 'There was an error processing your checkout. Please try again.');
       setLoading(false);
     }
   };
